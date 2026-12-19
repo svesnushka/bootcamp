@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Фокус — StudyFlow{% endblock %}
+
+{% block content %}
+<h1>Фокус</h1>
+
+<section class="card">
+  <div id="timer-display">25:00</div>
+  <div class="row">
+    <button id="btn-start">Старт</button>
+    <button id="btn-pause">Пауза</button>
+    <button id="btn-reset">Сброс</button>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/focus.js') }}"></script>
+{% endblock %}

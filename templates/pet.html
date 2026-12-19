@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Питомец — StudyFlow{% endblock %}
+
+{% block content %}
+<h1>Питомец</h1>
+
+<section class="card">
+  <p id="pet-name">…</p>
+  <p id="pet-level">…</p>
+  <p id="pet-xp">…</p>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/pet.js') }}"></script>
+{% endblock %}

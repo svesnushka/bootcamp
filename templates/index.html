@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Главная — StudyFlow{% endblock %}
+
+{% block content %}
+<h1>Обзор учёбы</h1>
+
+<div class="grid">
+  <section class="card">
+    <h2>Питомец</h2>
+    <p id="pet-summary">Загрузка…</p>
+  </section>
+
+  <section class="card">
+    <h2>Быстрые переходы</h2>
+    <ul class="quick-links">
+      <li><a href="/courses">Курсы</a></li>
+      <li><a href="/kanban">Канбан</a></li>
+      <li><a href="/focus">Фокус</a></li>
+      <li><a href="/pet">Питомец</a></li>
+    </ul>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  api("/state").then(s => {
+    const pet = s.pet;
+    document.getElementById("pet-summary").textContent =
+      `${pet.name} — уровень ${pet.level}, ${pet.xp} XP`;
+  });
+</script>
+{% endblock %}

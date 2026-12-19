@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Канбан — StudyFlow{% endblock %}
+
+{% block content %}
+<h1>Канбан</h1>
+
+<form id="task-form" class="row">
+  <input id="task-title" placeholder="Новая задача" required>
+  <button type="submit">Добавить</button>
+</form>
+
+<div class="kanban">
+  <section class="column" data-column="todo">
+    <h2>Todo</h2>
+    <ul id="col-todo"></ul>
+  </section>
+  <section class="column" data-column="doing">
+    <h2>Doing</h2>
+    <ul id="col-doing"></ul>
+  </section>
+  <section class="column" data-column="done">
+    <h2>Done</h2>
+    <ul id="col-done"></ul>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/kanban.js') }}"></script>
+{% endblock %}
