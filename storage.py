@@ -1,7 +1,3 @@
-
-## 📄 `storage.py`
-
-```python
 import json
 from pathlib import Path
 
