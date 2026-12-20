@@ -4,35 +4,17 @@
 {% block content %}
 <h1>Курсы</h1>
 
-<section class="card">
-  <h2>VS Code</h2>
-  <ul>
-    <li>Установка и интерфейс</li>
-    <li>Расширения</li>
-  </ul>
-</section>
-
-<section class="card">
-  <h2>Python</h2>
-  <ul>
-    <li>Введение</li>
-    <li>Переменные и типы</li>
-  </ul>
-</section>
-
-<section class="card">
-  <h2>HTML/CSS</h2>
-  <ul>
-    <li>Структура страницы</li>
-    <li>Стили и селекторы</li>
-  </ul>
-</section>
-
-<section class="card">
-  <h2>Git</h2>
-  <ul>
-    <li>Основы и коммиты</li>
-    <li>Ветки</li>
-  </ul>
-</section>
+<div class="grid">
+  {% for course in courses %}
+  <section class="card">
+    <h2>{{ course.icon }} {{ course.title }}</h2>
+    <p>{{ course.description }}</p>
+    <p class="muted">
+      Пройдено:
+      {{ course.lessons | selectattr('id') | list | length }} уроков
+    </p>
+    <a class="btn" href="/courses/{{ course.id }}">Открыть курс</a>
+  </section>
+  {% endfor %}
+</div>
 {% endblock %}

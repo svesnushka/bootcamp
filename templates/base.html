@@ -1,10 +1,11 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}StudyFlow{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/design.css') }}">
 </head>
 <body>
   <header class="topbar">
@@ -15,7 +16,9 @@
       <a href="/kanban">Канбан</a>
       <a href="/focus">Фокус</a>
       <a href="/pet">Питомец</a>
+      <a href="/achievements">Достижения</a>
     </nav>
+    <button id="theme-toggle" class="btn small" title="Сменить тему" aria-label="Сменить тему">☀️</button>
   </header>
 
   <main class="container">
@@ -23,6 +26,38 @@
   </main>
 
   <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+  <script>
+  (function () {
+    const root = document.documentElement;
+    const btn = document.getElementById("theme-toggle");
+    const saved = localStorage.getItem("theme");
+
+    // По умолчанию — тёмная. Светлая — только если пользователь явно выбрал её.
+    if (saved === "light") {
+      root.dataset.theme = "light";
+    } else {
+      root.dataset.theme = "dark";
+    }
+
+    function updateButton() {
+      if (!btn) return;
+      const isDark = root.dataset.theme === "dark";
+      btn.textContent = isDark ? "☀️" : "🌙";
+      btn.title = isDark ? "Переключить на светлую" : "Переключить на тёмную";
+    }
+
+    updateButton();
+
+    if (btn) {
+      btn.addEventListener("click", () => {
+        const isDark = root.dataset.theme === "dark";
+        root.dataset.theme = isDark ? "light" : "dark";
+        localStorage.setItem("theme", root.dataset.theme);
+        updateButton();
+      });
+    }
+  })();
+  </script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

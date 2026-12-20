@@ -2,32 +2,72 @@
 {% block title %}Главная — StudyFlow{% endblock %}
 
 {% block content %}
-<h1>Обзор учёбы</h1>
+<section class="hero">
+    <span class="eyebrow">ТВОЯ ЛИЧНАЯ УЧЕБНАЯ СРЕДА</span>
+    <h1>Создавай себя.<br><span>Шаг за шагом.</span></h1>
+    <p>Место для новых знаний и больших идей.<br>Учись, сохраняй фокус и наблюдай за своим ростом.</p>
+    <a href="/courses" class="btn primary">К занятиям ↗</a>
+    <div class="modernist-art" aria-hidden="true"><div class="art-disc"></div><div class="art-grid"></div><div class="art-stair"></div><span>ЗНАНИЕ<br>В ДВИЖЕНИИ</span><small>STUDY / FORM № 01</small></div>
+</section>
 
-<div class="grid">
-  <section class="card">
-    <h2>Питомец</h2>
-    <p id="pet-summary">Загрузка…</p>
-  </section>
+<section class="pet-mini card">
+    <a class="btn" href="/insights">Мой прогресс →</a>
+    <div class="pet-avatar" id="pet-avatar">🐣</div>
+    <div class="pet-info">
+        <h2>{{ user.pet.name }}</h2>
+        <p>Уровень {{ user.pet.level }} · XP: {{ user.pet.xp }}/100</p>
+        <div class="progress"><div class="progress-bar" style="width: {{ user.pet.xp }}%"></div></div>
+        <p>🍖 Сытость: {{ user.pet.hunger }}% · 😊 Настроение: {{ user.pet.happiness }}%</p>
+    </div>
+</section>
 
-  <section class="card">
-    <h2>Быстрые переходы</h2>
-    <ul class="quick-links">
-      <li><a href="/courses">Курсы</a></li>
-      <li><a href="/kanban">Канбан</a></li>
-      <li><a href="/focus">Фокус</a></li>
-      <li><a href="/pet">Питомец</a></li>
-    </ul>
-  </section>
-</div>
+<section class="stats-grid">
+    <div class="stat-card"><div class="stat-value">{{ summary.today }}/{{ user.daily_goal }}</div><div class="stat-label">минут сегодня · 🔥 {{ summary.streak }} дней подряд</div><progress value="{{ [summary.today,user.daily_goal]|min }}" max="{{ user.daily_goal }}" aria-label="Дневная цель"></progress></div>
+    <div class="stat-card">
+        <div class="stat-emoji">⏱</div>
+        <div class="stat-value">{{ user.stats.total_minutes }}</div>
+        <div class="stat-label">минут учёбы</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-emoji">🍅</div>
+        <div class="stat-value">{{ user.stats.pomodoros }}</div>
+        <div class="stat-label">помидоров</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-emoji">📖</div>
+        <div class="stat-value">{{ user.stats.lessons_done }} / {{ total_lessons }}</div>
+        <div class="stat-label">уроков пройдено</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-emoji">🐣</div>
+        <div class="stat-value">{{ user.pet.level }}</div>
+        <div class="stat-label">уровень питомца</div>
+    </div>
+</section>
+
+<section>
+    <h2>Быстрый старт</h2>
+    {% if next_lesson %}<p><a class="btn primary" href="/courses#lesson-{{ next_lesson[0].id }}-{{ next_lesson[1].id }}">Продолжить: {{ next_lesson[1].title }} →</a></p>{% else %}<p>🎉 Все уроки пройдены!</p>{% endif %}
+    <div class="courses-grid">
+        {% for course in courses %}
+        <a class="course-card" href="/courses#{{ course.id }}">
+            <div class="course-icon">{{ course.icon }}</div>
+            <h3>{{ course.title }}</h3>
+            <p>{{ course.description }}</p>
+            <span class="course-meta">{{ course.lessons|length }} урока</span>
+        </a>
+        {% endfor %}
+    </div>
+</section>
 {% endblock %}
 
 {% block scripts %}
 <script>
-  api("/state").then(s => {
-    const pet = s.pet;
-    document.getElementById("pet-summary").textContent =
-      `${pet.name} — уровень ${pet.level}, ${pet.xp} XP`;
-  });
+// Простая анимация питомца
+const av = document.getElementById("pet-avatar");
+setInterval(() => {
+    av.style.transform = "translateY(-6px)";
+    setTimeout(() => av.style.transform = "translateY(0)", 300);
+}, 2000);
 </script>
 {% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}{{ course.title }} — StudyFlow{% endblock %}
+
+{% block content %}
+<h1>{{ course.icon }} {{ course.title }}</h1>
+<p>{{ course.description }}</p>
+
+{% for lesson in course.lessons %}
+<section class="card lesson" id="lesson-{{ lesson.id }}">
+  <h2>
+    {% if (course.id ~ ':' ~ lesson.id) in done %}✅{% else %}⬜{% endif %}
+    Урок {{ lesson.id }}. {{ lesson.title }}
+  </h2>
+  <p class="muted">~{{ lesson.minutes }} мин</p>
+  <p>{{ lesson.text }}</p>
+  {% if (course.id ~ ':' ~ lesson.id) not in done %}
+  <button class="btn complete-lesson"
+          data-course="{{ course.id }}"
+          data-lesson="{{ lesson.id }}">
+    Отметить как пройденный
+  </button>
+  {% else %}
+  <p><strong>Пройден</strong></p>
+  {% endif %}
+</section>
+{% endfor %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll(".complete-lesson").forEach(btn => {
+  btn.addEventListener("click", async () => {
+    const course = btn.dataset.course;
+    const lesson = btn.dataset.lesson;
+    const res = await api(`/lessons/${course}/${lesson}/complete`, { method: "POST" });
+    if (res.new_achievements?.length) {
+      alert("Новые достижения: " + res.new_achievements.map(a => a.icon + " " + a.title).join(", "));
+    }
+    location.reload();
+  });
+});
+</script>
+{% endblock %}

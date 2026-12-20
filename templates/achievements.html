@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Награды за учёбу — StudyFlow{% endblock %}
+
+{% block content %}
+<h1>Награды за учёбу</h1>
+
+<div class="grid">
+  {% for ach in achievements %}
+  <section class="card {% if ach.earned %}earned{% else %}locked{% endif %}">
+    <h2>{{ ach.icon }} {{ ach.title }}</h2>
+    <p>{{ ach.description }}</p>
+    <p class="muted">
+      {% if ach.earned %}✅ Получено{% else %}🔒 Не получено{% endif %}
+    </p>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}
