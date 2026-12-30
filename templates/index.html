@@ -4,40 +4,67 @@
 {% block content %}
 <section class="hero">
     <span class="eyebrow">ТВОЯ ЛИЧНАЯ УЧЕБНАЯ СРЕДА</span>
-    <h1>Создавай себя.<br><span>Шаг за шагом.</span></h1>
+    <h1>Изучай программирование.<br><span style="font-size: 0.62em; letter-spacing: -1.5px;">Шаг за шагом.</span></h1>
     <p>Курсы, канбан и таймер Помодоро в одном месте.<br>Учись шаг за шагом — Кодик растёт вместе с тобой.</p>
     <a href="/courses" class="btn primary">К занятиям ↗</a>
-    <div class="modernist-art" aria-hidden="true"><div class="art-disc"></div><div class="art-grid"></div><div class="art-stair"></div><span>ЗНАНИЕ<br>В ДВИЖЕНИИ</span><small>STUDY / FORM № 01</small></div>
+    <div class="modernist-art" aria-hidden="true">
+        <div class="art-disc"></div>
+        <div class="art-grid"></div>
+        <div class="art-stair"></div>
+        <span>ЗНАНИЕ<br>В ДВИЖЕНИИ</span>
+        <small>STUDY / FORM № 01</small>
+    </div>
 </section>
 
 <section class="pet-mini card">
-    <a class="btn" href="/insights">Мой прогресс →</a>
+    <a class="btn" href="/pet">Открыть питомца →</a>
     <div class="pet-avatar" id="pet-avatar">🐣</div>
     <div class="pet-info">
         <h2>{{ user.pet.name }}</h2>
-        <p>Уровень {{ user.pet.level }} · XP: {{ user.pet.xp }}/100</p>
-        <div class="progress"><div class="progress-bar" style="width: {{ user.pet.xp }}%"></div></div>
-        <p>🍖 Сытость: {{ user.pet.hunger }}% · 😊 Настроение: {{ user.pet.happiness }}%</p>
+        <p>
+            Уровень {{ user.pet.level }}
+            · XP: {{ user.pet.xp_in_level }}/100
+            · всего {{ user.pet.xp }} XP
+        </p>
+        <div class="progress">
+            <div class="progress-bar" id="pet-xp-bar"
+                 style="width: {{ user.pet.xp_in_level }}%"></div>
+        </div>
+        <p>
+            📚 Учёба: {{ user.pet.study_xp }} XP ·
+            🎮 Забота: {{ user.pet.game_xp }} XP ·
+            🍖 {{ user.pet.hunger }}% ·
+            😊 {{ user.pet.happiness }}% ·
+            💭 {{ user.pet.mood }}
+        </p>
     </div>
 </section>
 
 <section class="stats-grid">
-    <div class="stat-card"><div class="stat-value">{{ summary.today }}/{{ user.daily_goal }}</div><div class="stat-label">минут сегодня · 🔥 {{ summary.streak }} дней подряд</div><progress value="{{ [summary.today,user.daily_goal]|min }}" max="{{ user.daily_goal }}" aria-label="Дневная цель"></progress></div>
+    <div class="stat-card">
+        <div class="stat-value">{{ summary.today }}/{{ user.daily_goal }}</div>
+        <div class="stat-label">минут сегодня · 🔥 {{ summary.streak }} дней подряд</div>
+        <progress value="{{ [summary.today, user.daily_goal]|min }}" max="{{ user.daily_goal }}" aria-label="Дневная цель"></progress>
+    </div>
+
     <div class="stat-card">
         <div class="stat-emoji">⏱</div>
         <div class="stat-value">{{ user.stats.total_minutes }}</div>
         <div class="stat-label">минут учёбы</div>
     </div>
+
     <div class="stat-card">
         <div class="stat-emoji">🍅</div>
         <div class="stat-value">{{ user.stats.pomodoros }}</div>
         <div class="stat-label">помидоров</div>
     </div>
+
     <div class="stat-card">
         <div class="stat-emoji">📖</div>
         <div class="stat-value">{{ user.stats.lessons_done }} / {{ total_lessons }}</div>
         <div class="stat-label">уроков пройдено</div>
     </div>
+
     <div class="stat-card">
         <div class="stat-emoji">🐣</div>
         <div class="stat-value">{{ user.pet.level }}</div>
@@ -47,14 +74,24 @@
 
 <section>
     <h2>Быстрый старт</h2>
-    {% if next_lesson %}<p><a class="btn primary" href="/courses#lesson-{{ next_lesson[0].id }}-{{ next_lesson[1].id }}">Продолжить: {{ next_lesson[1].title }} →</a></p>{% else %}<p>🎉 Все уроки пройдены!</p>{% endif %}
+    {% if next_lesson %}
+        <p>
+            <a class="btn primary"
+               href="/courses#lesson-{{ next_lesson[0].id }}-{{ next_lesson[1].id }}">
+                Продолжить: {{ next_lesson[1].title }} →
+            </a>
+        </p>
+    {% else %}
+        <p>🎉 Все уроки пройдены!</p>
+    {% endif %}
+
     <div class="courses-grid">
         {% for course in courses %}
-        <a class="course-card" href="/courses#{{ course.id }}">
+        <a class="course-card" href="/courses/{{ course.id }}">
             <div class="course-icon">{{ course.icon }}</div>
             <h3>{{ course.title }}</h3>
             <p>{{ course.description }}</p>
-            <span class="course-meta">{{ course.lessons|length }} урока</span>
+            <span class="course-meta">{{ course.done_count }} / {{ course.total_count }} уроков</span>
         </a>
         {% endfor %}
     </div>
@@ -63,11 +100,13 @@
 
 {% block scripts %}
 <script>
-// Простая анимация питомца
 const av = document.getElementById("pet-avatar");
-setInterval(() => {
-    av.style.transform = "translateY(-6px)";
-    setTimeout(() => av.style.transform = "translateY(0)", 300);
-}, 2000);
+if (av) {
+    setInterval(() => {
+        av.style.transform = "translateY(-6px)";
+        setTimeout(() => { av.style.transform = "translateY(0)"; }, 300);
+    }, 2000);
+}
+if (typeof window.refreshXP === "function") window.refreshXP();
 </script>
 {% endblock %}

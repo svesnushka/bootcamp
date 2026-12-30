@@ -10,6 +10,7 @@
 <body>
   <header class="topbar">
     <a class="brand" href="/">StudyFlow</a>
+
     <nav>
       <a href="/">Главная</a>
       <a href="/courses">Курсы</a>
@@ -18,21 +19,53 @@
       <a href="/pet">Питомец</a>
       <a href="/achievements">Достижения</a>
     </nav>
-    <button id="theme-toggle" class="btn small" title="Сменить тему" aria-label="Сменить тему">☀️</button>
+
+    <div class="topbar-actions">
+      <div class="xp-widget" id="xpWidget" title="Уровень и опыт питомца">
+        <div class="xp-widget-head">
+          <span class="xp-level" id="xpLevel">Ур. {{ pet_level|default(1) }}</span>
+          <span class="xp-total" id="xpTotal">{{ pet_xp|default(0) }} XP</span>
+        </div>
+        <div class="xp-widget-body">
+          <span class="xp-chip study" title="Опыт за учёбу">📚 <b id="xpStudy">{{ pet_study_xp|default(0) }}</b></span>
+          <span class="xp-chip game" title="Опыт за игру с питомцем">🎮 <b id="xpGame">{{ pet_game_xp|default(0) }}</b></span>
+        </div>
+        <div class="xp-mini-bar">
+          <div class="xp-mini-fill" id="xpMiniFill" style="width: {{ pet_xp_in_level|default(0) }}%"></div>
+        </div>
+      </div>
+
+      <button id="theme-toggle" class="btn small" title="Сменить тему" aria-label="Сменить тему">☀️</button>
+    </div>
   </header>
 
   <main class="container">
     {% block content %}{% endblock %}
   </main>
 
+  <!-- Всплывающее окно получения награды -->
+  <div class="reward-modal-backdrop" id="rewardModalBackdrop" hidden>
+    <div class="reward-modal" role="dialog" aria-modal="true" aria-labelledby="rewardModalTitle">
+      <span class="reward-modal-badge">Награда получена</span>
+      <div class="reward-modal-icon" id="rewardModalIcon">🏆</div>
+      <h2 class="reward-modal-title" id="rewardModalTitle">Название</h2>
+      <p class="reward-modal-desc" id="rewardModalDesc"></p>
+      <div class="reward-modal-xp" id="rewardModalXp"></div>
+      <div>
+        <button class="btn primary reward-modal-btn" id="rewardModalClose" type="button">Отлично!</button>
+      </div>
+    </div>
+  </div>
+
   <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+
   <script>
   (function () {
+    // ---------- Переключатель темы ----------
     const root = document.documentElement;
     const btn = document.getElementById("theme-toggle");
     const saved = localStorage.getItem("theme");
 
-    // По умолчанию — тёмная. Светлая — только если пользователь явно выбрал её.
     if (saved === "light") {
       root.dataset.theme = "light";
     } else {
@@ -56,8 +89,135 @@
         updateButton();
       });
     }
+
+    // ---------- XP-виджет ----------
+    window.updateXPWidget = function (pet) {
+      if (!pet || typeof pet !== "object") return;
+
+      const study = Number(pet.study_xp ?? 0);
+      const game = Number(pet.game_xp ?? 0);
+      const total = Number(pet.xp ?? (study + game));
+      const level = Number(pet.level ?? (Math.floor(total / 100) + 1));
+      const inLevel = Number(pet.xp_in_level ?? (total % 100));
+
+      const levelEl = document.getElementById("xpLevel");
+      const totalEl = document.getElementById("xpTotal");
+      const studyEl = document.getElementById("xpStudy");
+      const gameEl  = document.getElementById("xpGame");
+      const fillEl  = document.getElementById("xpMiniFill");
+      const widget  = document.getElementById("xpWidget");
+
+      if (levelEl) levelEl.textContent = "Ур. " + level;
+      if (totalEl) totalEl.textContent = total + " XP";
+      if (studyEl) studyEl.textContent = study;
+      if (gameEl)  gameEl.textContent = game;
+      if (fillEl)  fillEl.style.width = Math.min(100, Math.max(0, inLevel)) + "%";
+
+      if (widget) {
+        widget.classList.remove("bump");
+        void widget.offsetWidth;
+        widget.classList.add("bump");
+        setTimeout(() => widget.classList.remove("bump"), 220);
+      }
+    };
+
+    window.setXP = function (value) {
+      if (value && typeof value === "object") {
+        window.updateXPWidget(value);
+        return;
+      }
+      const total = Number(value ?? 0);
+      window.updateXPWidget({
+        xp: total,
+        study_xp: total,
+        game_xp: 0,
+        level: Math.floor(total / 100) + 1,
+        xp_in_level: total % 100,
+      });
+    };
+
+    window.refreshXP = async function () {
+      try {
+        const res = await fetch("/api/state");
+        if (!res.ok) return;
+        const st = await res.json();
+        if (st && st.pet) window.updateXPWidget(st.pet);
+      } catch (e) {
+        // ignore
+      }
+    };
+
+    // ---------- Модальное окно награды ----------
+    const backdrop = document.getElementById("rewardModalBackdrop");
+    const iconEl   = document.getElementById("rewardModalIcon");
+    const titleEl  = document.getElementById("rewardModalTitle");
+    const descEl   = document.getElementById("rewardModalDesc");
+    const xpEl     = document.getElementById("rewardModalXp");
+    const closeBtn = document.getElementById("rewardModalClose");
+
+    let rewardQueue = [];
+    let rewardOpen = false;
+
+    function renderNextReward() {
+      if (rewardQueue.length === 0) {
+        rewardOpen = false;
+        if (backdrop) backdrop.hidden = true;
+        return;
+      }
+      const a = rewardQueue.shift();
+      rewardOpen = true;
+
+      if (iconEl)  iconEl.textContent = a.icon || "🏆";
+      if (titleEl) titleEl.textContent = `Награда «${a.title || "Награда"}» получена!`;
+      if (descEl)  descEl.textContent = a.description || "";
+      if (xpEl) {
+        const xp = Number(a.xp ?? 15);
+        const kind = a.kind === "game" ? "🎮" : "📚";
+        xpEl.textContent = `+${xp} XP ${kind}`;
+      }
+
+      if (backdrop) {
+        backdrop.hidden = false;
+        if (iconEl) {
+          iconEl.style.animation = "none";
+          void iconEl.offsetWidth;
+          iconEl.style.animation = "";
+        }
+      }
+    }
+
+    function closeReward() {
+      if (backdrop) backdrop.hidden = true;
+      rewardOpen = false;
+      setTimeout(renderNextReward, 150);
+    }
+
+    if (closeBtn) closeBtn.addEventListener("click", closeReward);
+    if (backdrop) {
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop) closeReward();
+      });
+    }
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && rewardOpen) closeReward();
+    });
+
+    window.showRewardPopup = function (ach) {
+      if (!ach) return;
+      rewardQueue.push(ach);
+      if (!rewardOpen) renderNextReward();
+    };
+
+    window.showRewardPopups = function (list) {
+      if (!Array.isArray(list) || list.length === 0) return;
+      list.forEach((a) => rewardQueue.push(a));
+      if (!rewardOpen) renderNextReward();
+    };
+
+    window.refreshXP();
   })();
   </script>
+
   {% block scripts %}{% endblock %}
 </body>
 </html>

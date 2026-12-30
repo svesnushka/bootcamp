@@ -1,49 +1,97 @@
-// Эмодзи по уровням: индекс = level - 1, дальше — последний
-const EMOJI_BY_LEVEL = ["🐣", "🐥", "🐤", "🐔", "🦆", "🦅", "🐉"];
+// static/js/pet.js
 
-function emojiForLevel(level) {
-  const idx = Math.min(Math.max(level - 1, 0), EMOJI_BY_LEVEL.length - 1);
-  return EMOJI_BY_LEVEL[idx];
+function showToast(msg, type = "") {
+  const toast = document.getElementById("toast");
+  if (!toast) return;
+  toast.textContent = msg;
+  toast.className = `toast show ${type}`.trim();
+  setTimeout(() => { toast.className = "toast"; }, 2500);
 }
 
-function updatePetImage(level) {
-  const big = document.getElementById("pet-big");
-  if (big) big.textContent = emojiForLevel(level);
-}
+function applyPet(pet) {
+  if (!pet) return;
 
-async function refresh() {
-  const s = await api("/state");
-  const p = s.pet;
-  document.getElementById("pet-name").textContent = p.name;
-  document.getElementById("pet-level").textContent = p.level;
-  document.getElementById("pet-xp").textContent = p.xp;
-  document.getElementById("pet-hunger").textContent = p.hunger;
-  document.getElementById("pet-happy").textContent = p.happiness;
+  const setText = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+
+  setText("pet-name", pet.name ?? "Кодик");
+  setText("pet-level", pet.level ?? 1);
+  setText("pet-total-xp", pet.xp ?? 0);
+  setText("pet-xp-in-level", pet.xp_in_level ?? 0);
+  setText("pet-study-xp", pet.study_xp ?? 0);
+  setText("pet-game-xp", pet.game_xp ?? 0);
+  setText("pet-hunger", pet.hunger ?? 0);
+  setText("pet-happy", pet.happiness ?? 0);
+  setText("pet-mood", pet.mood ?? "спокоен");
 
   const bar = document.getElementById("pet-xp-bar");
-  if (bar) bar.style.width = (p.xp % 100) + "%";
-
-  updatePetImage(p.level);
-}
-
-async function action(path) {
-  const res = await api(path, { method: "POST" });
-  if (res.new_achievements?.length) {
-    alert("Новые награды: " + res.new_achievements.map(a => a.icon + " " + a.title).join(", "));
+  if (bar) {
+    bar.style.width = Math.min(100, Math.max(0, Number(pet.xp_in_level ?? 0))) + "%";
   }
-  refresh();
+
+  if (typeof window.updateXPWidget === "function") {
+    window.updateXPWidget(pet);
+  }
 }
 
-function feedPet() { action("/pet/feed"); }
-function playPet() { action("/pet/play"); }
+async function feedPet() {
+  try {
+    const res = await fetch("/api/pet/feed", { method: "POST" });
+    if (!res.ok) { showToast("Не удалось покормить", "error"); return; }
+    const data = await res.json();
+    applyPet(data.pet);
+    showToast("Питомец покормлен! +5 🎮 XP");
 
-function renamePet() {
-  const name = prompt("Новое имя питомца:", document.getElementById("pet-name").textContent);
-  if (!name) return;
-  api("/pet/rename", {
-    method: "POST",
-    body: JSON.stringify({ name }),
-  }).then(refresh);
+    if (data.new_achievements && data.new_achievements.length) {
+      if (typeof window.showRewardPopups === "function") {
+        window.showRewardPopups(data.new_achievements);
+      }
+    }
+  } catch (e) {
+    showToast("Ошибка сети", "error");
+  }
 }
 
-refresh();
+async function playPet() {
+  try {
+    const res = await fetch("/api/pet/play", { method: "POST" });
+    if (!res.ok) { showToast("Не удалось поиграть", "error"); return; }
+    const data = await res.json();
+    applyPet(data.pet);
+    showToast("Поиграли с питомцем! +5 🎮 XP");
+
+    if (data.new_achievements && data.new_achievements.length) {
+      if (typeof window.showRewardPopups === "function") {
+        window.showRewardPopups(data.new_achievements);
+      }
+    }
+  } catch (e) {
+    showToast("Ошибка сети", "error");
+  }
+}
+
+async function renamePet() {
+  const current = document.getElementById("pet-name")?.textContent || "Кодик";
+  const name = prompt("Как назвать питомца?", current);
+  if (!name || !name.trim()) return;
+
+  try {
+    const res = await fetch("/api/pet/rename", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: name.trim() }),
+    });
+    if (!res.ok) { showToast("Не удалось переименовать", "error"); return; }
+    const pet = await res.json();
+    applyPet(pet);
+    showToast("Имя изменено");
+  } catch (e) {
+    showToast("Ошибка сети", "error");
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  if (typeof window.refreshXP === "function") window.refreshXP();
+});

@@ -1,28 +1,34 @@
 {% extends "base.html" %}
+
 {% block title %}Канбан — StudyFlow{% endblock %}
 
 {% block content %}
-<h1>Канбан</h1>
+<h1>Канбан-доска</h1>
+<p class="muted">Перетаскивайте карточки между колонками. За выполненную задачу — +10 XP за учёбу.</p>
 
-<form id="task-form" class="row">
-  <input id="task-title" placeholder="Новая задача" required>
-  <button type="submit">Добавить</button>
+<form class="add-task" id="task-form">
+    <input type="text" id="task-title" placeholder="Что нужно сделать?" autocomplete="off" />
+    <button class="btn primary" type="submit">+ Добавить</button>
 </form>
 
-<div class="kanban">
-  <section class="column" data-column="todo">
-    <h2>Todo</h2>
-    <ul id="col-todo"></ul>
-  </section>
-  <section class="column" data-column="doing">
-    <h2>Doing</h2>
-    <ul id="col-doing"></ul>
-  </section>
-  <section class="column" data-column="done">
-    <h2>Done</h2>
-    <ul id="col-done"></ul>
-  </section>
+<div class="kanban-board" id="kanbanBoard">
+    <div class="kanban-col" data-status="todo">
+        <h3>📋 Сделать</h3>
+        <ul class="kanban-list" data-list="todo"></ul>
+    </div>
+
+    <div class="kanban-col" data-status="doing">
+        <h3>⚡ В работе</h3>
+        <ul class="kanban-list" data-list="doing"></ul>
+    </div>
+
+    <div class="kanban-col" data-status="done">
+        <h3>✅ Готово</h3>
+        <ul class="kanban-list" data-list="done"></ul>
+    </div>
 </div>
+
+<div id="toast" class="toast"></div>
 {% endblock %}
 
 {% block scripts %}

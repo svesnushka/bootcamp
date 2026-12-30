@@ -7,20 +7,54 @@ import achievements
 app = Flask(__name__)
 
 
+@app.context_processor
+def inject_pet_xp():
+    state = storage.load()
+    pet = state.get("pet", {})
+    return {
+        "pet_xp": pet.get("xp", 0),
+        "pet_study_xp": pet.get("study_xp", 0),
+        "pet_game_xp": pet.get("game_xp", 0),
+        "pet_level": pet.get("level", 1),
+        "pet_xp_in_level": pet.get("xp_in_level", 0),
+    }
+
+
+def _courses_with_progress(done: set[str]) -> list[dict]:
+    """Возвращает курсы с подсчётом пройденных уроков."""
+    result = []
+    for course in content.COURSES:
+        lessons = []
+        done_count = 0
+        for lesson in course["lessons"]:
+            key = f"{course['id']}:{lesson['id']}"
+            is_done = key in done
+            if is_done:
+                done_count += 1
+            lessons.append({**lesson, "done": is_done})
+        result.append({
+            **course,
+            "lessons": lessons,
+            "done_count": done_count,
+            "total_count": len(course["lessons"]),
+        })
+    return result
+
+
 # ---------- Страницы ----------
 
 @app.route("/")
 def index():
     state = storage.load()
-    courses = content.COURSES
+    done_set = set(state["completed_lessons"])
+    courses = _courses_with_progress(done_set)
 
-    total_lessons = sum(len(c["lessons"]) for c in courses)
+    total_lessons = sum(c["total_count"] for c in courses)
 
-    done = set(state["completed_lessons"])
     next_lesson = None
     for course in courses:
         for lesson in course["lessons"]:
-            if f"{course['id']}:{lesson['id']}" not in done:
+            if not lesson["done"]:
                 next_lesson = (course, lesson)
                 break
         if next_lesson:
@@ -50,18 +84,20 @@ def index():
 @app.route("/courses")
 def courses():
     state = storage.load()
-    done = set(state["completed_lessons"])
-    return render_template("courses.html", courses=content.COURSES, done=done)
+    done_set = set(state["completed_lessons"])
+    courses_view = _courses_with_progress(done_set)
+    return render_template("courses.html", courses=courses_view, done=done_set)
 
 
 @app.route("/courses/<course_id>")
 def course_detail(course_id):
-    course = next((c for c in content.COURSES if c["id"] == course_id), None)
+    state = storage.load()
+    done_set = set(state["completed_lessons"])
+    courses_view = _courses_with_progress(done_set)
+    course = next((c for c in courses_view if c["id"] == course_id), None)
     if not course:
         abort(404)
-    state = storage.load()
-    done = set(state["completed_lessons"])
-    return render_template("course.html", course=course, done=done)
+    return render_template("course.html", course=course, done=done_set)
 
 
 @app.route("/kanban")
@@ -88,7 +124,6 @@ def ach_page():
 
 @app.route("/insights")
 def insights():
-    # Простая заглушка: показывает награды
     return render_template("achievements.html", achievements=achievements.list_all())
 
 
@@ -102,7 +137,11 @@ def api_state():
 @app.post("/api/xp")
 def api_xp():
     data = request.get_json(silent=True) or {}
-    pet = storage.add_xp(int(data.get("amount", 0)))
+    amount = int(data.get("amount", 0))
+    kind = data.get("kind", "study")
+    if kind not in ("study", "game"):
+        kind = "study"
+    pet = storage.add_xp(amount, kind=kind)
     return jsonify(pet)
 
 
@@ -131,7 +170,20 @@ def api_move_task(task_id: int):
     if not task:
         return jsonify({"error": "task not found"}), 404
     new_achievements = achievements.check_and_award()
-    return jsonify({"task": task, "new_achievements": new_achievements})
+    state = storage.load()
+    return jsonify({
+        "task": task,
+        "pet": state["pet"],
+        "new_achievements": new_achievements,
+    })
+
+
+@app.delete("/api/tasks/<int:task_id>")
+def api_delete_task(task_id: int):
+    ok = storage.delete_task(task_id)
+    if not ok:
+        return jsonify({"error": "task not found"}), 404
+    return jsonify({"ok": True})
 
 
 @app.post("/api/lessons/<course_id>/<int:lesson_id>/complete")
@@ -144,7 +196,12 @@ def api_complete_lesson(course_id: str, lesson_id: int):
         return jsonify({"error": "lesson not found"}), 404
     storage.complete_lesson(course_id, lesson_id, lesson["minutes"])
     new_achievements = achievements.check_and_award()
-    return jsonify({"ok": True, "new_achievements": new_achievements})
+    state = storage.load()
+    return jsonify({
+        "ok": True,
+        "pet": state["pet"],
+        "new_achievements": new_achievements,
+    })
 
 
 @app.post("/api/focus/complete")
@@ -153,21 +210,34 @@ def api_focus_complete():
     minutes = int(data.get("minutes", 25))
     storage.complete_pomodoro(minutes)
     new_achievements = achievements.check_and_award()
-    return jsonify({"ok": True, "new_achievements": new_achievements})
+    state = storage.load()
+    return jsonify({
+        "ok": True,
+        "pet": state["pet"],
+        "new_achievements": new_achievements,
+    })
 
 
 @app.post("/api/pet/feed")
 def api_feed():
-    pet = storage.feed_pet()
+    storage.feed_pet()
     new_achievements = achievements.check_and_award()
-    return jsonify({"pet": pet, "new_achievements": new_achievements})
+    state = storage.load()
+    return jsonify({
+        "pet": state["pet"],
+        "new_achievements": new_achievements,
+    })
 
 
 @app.post("/api/pet/play")
 def api_play():
-    pet = storage.play_with_pet()
+    storage.play_with_pet()
     new_achievements = achievements.check_and_award()
-    return jsonify({"pet": pet, "new_achievements": new_achievements})
+    state = storage.load()
+    return jsonify({
+        "pet": state["pet"],
+        "new_achievements": new_achievements,
+    })
 
 
 @app.post("/api/pet/rename")

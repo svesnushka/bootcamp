@@ -2,42 +2,84 @@
 {% block title %}{{ course.title }} — StudyFlow{% endblock %}
 
 {% block content %}
+<a class="btn small" href="/courses">← Все курсы</a>
+
 <h1>{{ course.icon }} {{ course.title }}</h1>
-<p>{{ course.description }}</p>
+<p class="muted">{{ course.description }}</p>
 
-{% for lesson in course.lessons %}
-<section class="card lesson" id="lesson-{{ lesson.id }}">
-  <h2>
-    {% if (course.id ~ ':' ~ lesson.id) in done %}✅{% else %}⬜{% endif %}
-    Урок {{ lesson.id }}. {{ lesson.title }}
-  </h2>
-  <p class="muted">~{{ lesson.minutes }} мин</p>
-  <p>{{ lesson.text }}</p>
-  {% if (course.id ~ ':' ~ lesson.id) not in done %}
-  <button class="btn complete-lesson"
-          data-course="{{ course.id }}"
-          data-lesson="{{ lesson.id }}">
-    Отметить как пройденный
-  </button>
-  {% else %}
-  <p><strong>Пройден</strong></p>
-  {% endif %}
-</section>
-{% endfor %}
-{% endblock %}
+<p>
+    Пройдено: <b>{{ course.done_count }}</b> из {{ course.total_count }} уроков
+</p>
 
-{% block scripts %}
+<div class="lessons">
+    {% for lesson in course.lessons %}
+    <details class="lesson" id="lesson-{{ course.id }}-{{ lesson.id }}"
+             {% if lesson.done %}data-done="true"{% endif %}>
+        <summary>
+            <span>
+                {% if lesson.done %}✅{% else %}⬜{% endif %}
+                {{ lesson.title }}
+            </span>
+            <span class="lesson-time">{{ lesson.minutes }} мин</span>
+        </summary>
+
+        <div class="lesson-body">
+            <div class="lesson-text">{{ lesson.text }}</div>
+
+            {% if not lesson.done %}
+                <button class="btn primary"
+                        onclick="completeLesson('{{ course.id }}', {{ lesson.id }}, this)">
+                    Отметить пройденным (+20 XP)
+                </button>
+            {% else %}
+                <span class="badge badge-ok">Пройдено</span>
+            {% endif %}
+        </div>
+    </details>
+    {% endfor %}
+</div>
+
+<div id="toast" class="toast"></div>
+
 <script>
-document.querySelectorAll(".complete-lesson").forEach(btn => {
-  btn.addEventListener("click", async () => {
-    const course = btn.dataset.course;
-    const lesson = btn.dataset.lesson;
-    const res = await api(`/lessons/${course}/${lesson}/complete`, { method: "POST" });
-    if (res.new_achievements?.length) {
-      alert("Новые достижения: " + res.new_achievements.map(a => a.icon + " " + a.title).join(", "));
+function showToast(msg, type = "") {
+    const toast = document.getElementById("toast");
+    if (!toast) return;
+    toast.textContent = msg;
+    toast.className = `toast show ${type}`.trim();
+    setTimeout(() => { toast.className = "toast"; }, 2500);
+}
+
+async function completeLesson(courseId, lessonId, btn) {
+    if (btn) btn.disabled = true;
+    try {
+        const res = await fetch(`/api/lessons/${courseId}/${lessonId}/complete`, {
+            method: "POST",
+        });
+        if (!res.ok) {
+            showToast("Не удалось отметить урок", "error");
+            if (btn) btn.disabled = false;
+            return;
+        }
+
+        const data = await res.json();
+
+        if (data.pet && typeof window.updateXPWidget === "function") {
+            window.updateXPWidget(data.pet);
+        }
+
+        if (data.new_achievements && data.new_achievements.length) {
+            if (typeof window.showRewardPopups === "function") {
+                window.showRewardPopups(data.new_achievements);
+            }
+        }
+
+        showToast("Урок пройден! +20 XP за учёбу");
+        setTimeout(() => location.reload(), 800);
+    } catch (e) {
+        showToast("Ошибка сети", "error");
+        if (btn) btn.disabled = false;
     }
-    location.reload();
-  });
-});
+}
 </script>
 {% endblock %}

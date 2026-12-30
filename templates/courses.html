@@ -3,18 +3,30 @@
 
 {% block content %}
 <h1>Курсы</h1>
+<p class="muted">Выбирай направление и проходи уроки шаг за шагом.</p>
 
-<div class="grid">
+<div class="courses-list">
   {% for course in courses %}
-  <section class="card">
-    <h2>{{ course.icon }} {{ course.title }}</h2>
-    <p>{{ course.description }}</p>
-    <p class="muted">
-      Пройдено:
-      {{ course.lessons | selectattr('id') | list | length }} уроков
-    </p>
-    <a class="btn" href="/courses/{{ course.id }}">Открыть курс</a>
-  </section>
+    <div class="course-block">
+      <h2>
+        {{ course.icon }} {{ course.title }}
+        <span class="course-count">{{ course.done_count }} / {{ course.total_count }}</span>
+      </h2>
+
+      <p class="muted">{{ course.description }}</p>
+
+      <p>
+        {% if course.done_count == 0 %}
+          Пройдено: 0 из {{ course.total_count }} уроков
+        {% elif course.done_count == course.total_count %}
+          ✅ Курс пройден полностью ({{ course.total_count }} уроков)
+        {% else %}
+          Пройдено: {{ course.done_count }} из {{ course.total_count }} уроков
+        {% endif %}
+      </p>
+
+      <a class="btn primary" href="/courses/{{ course.id }}">Открыть курс</a>
+    </div>
   {% endfor %}
 </div>
 {% endblock %}

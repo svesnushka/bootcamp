@@ -1,18 +1,81 @@
 {% extends "base.html" %}
-{% block title %}Награды за учёбу — StudyFlow{% endblock %}
+{% block title %}Достижения — StudyFlow{% endblock %}
 
 {% block content %}
-<h1>Награды за учёбу</h1>
+<h1>Достижения</h1>
+<p class="muted">
+    Открывай награды за учёбу и заботу о питомце. Каждая даёт XP один раз.
+    Закрытые награды показаны серыми — иконка станет цветной, когда награда будет получена.
+</p>
 
-<div class="grid">
-  {% for ach in achievements %}
-  <section class="card {% if ach.earned %}earned{% else %}locked{% endif %}">
-    <h2>{{ ach.icon }} {{ ach.title }}</h2>
-    <p>{{ ach.description }}</p>
-    <p class="muted">
-      {% if ach.earned %}✅ Получено{% else %}🔒 Не получено{% endif %}
+{% set total = achievements|length %}
+{% set earned_list = achievements|selectattr("earned", "equalto", true)|list %}
+{% set earned_count = earned_list|length %}
+{% set study_earned = achievements|selectattr("kind", "equalto", "study")|selectattr("earned", "equalto", true)|list|length %}
+{% set game_earned = achievements|selectattr("kind", "equalto", "game")|selectattr("earned", "equalto", true)|list|length %}
+{% set percent = ((earned_count / total * 100)|round(0, 'floor')|int) if total else 0 %}
+
+<section class="card">
+    <div class="ach-summary">
+        <div class="ach-summary-item">
+            <div class="ach-summary-emoji">🏆</div>
+            <div>
+                <div class="ach-summary-value">{{ earned_count }} / {{ total }}</div>
+                <div class="ach-summary-label">наград открыто</div>
+            </div>
+        </div>
+
+        <div class="ach-summary-item">
+            <div class="ach-summary-emoji">📚</div>
+            <div>
+                <div class="ach-summary-value">{{ study_earned }}</div>
+                <div class="ach-summary-label">учебных</div>
+            </div>
+        </div>
+
+        <div class="ach-summary-item">
+            <div class="ach-summary-emoji">🐣</div>
+            <div>
+                <div class="ach-summary-value">{{ game_earned }}</div>
+                <div class="ach-summary-label">за заботу о питомце</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="ach-progress" aria-label="Прогресс наград">
+        <div class="ach-progress-bar" style="width: {{ percent }}%"></div>
+    </div>
+
+    <p class="muted ach-hint">
+        Открытые награды остаются навсегда и не сбрасываются.
     </p>
-  </section>
-  {% endfor %}
+</section>
+
+<div class="ach-grid">
+    {% for a in achievements %}
+    <div class="ach-card {{ 'unlocked' if a.earned else 'locked' }}">
+        <div class="ach-icon">{{ a.icon }}</div>
+
+        <div class="ach-body">
+            <h3 class="ach-title">{{ a.title }}</h3>
+            <p class="ach-desc">{{ a.description }}</p>
+            <p class="ach-desc">
+                Награда:
+                <b>+{{ a.xp }} XP</b>
+                {% if a.kind == 'game' %}🎮{% else %}📚{% endif %}
+            </p>
+        </div>
+
+        <div class="ach-status">
+            {% if a.earned %}
+                <span class="badge badge-ok">Получено</span>
+            {% else %}
+                <span class="badge badge-lock">Закрыто</span>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
 </div>
+
+<div id="toast" class="toast"></div>
 {% endblock %}

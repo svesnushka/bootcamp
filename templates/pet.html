@@ -8,12 +8,27 @@
 <div class="pet-screen card">
     <div class="pet-big" id="pet-big">🐣</div>
     <h2 id="pet-name">{{ user.pet.name }}</h2>
-    <p>Уровень <b id="pet-level">{{ user.pet.level }}</b> · XP <b id="pet-xp">{{ user.pet.xp }}</b>/100</p>
-    <div class="progress"><div class="progress-bar" id="pet-xp-bar" style="width: {{ user.pet.xp }}%"></div></div>
+
+    <p>
+        Уровень <b id="pet-level">{{ user.pet.level }}</b>
+        · XP <b id="pet-xp-in-level">{{ user.pet.xp_in_level }}</b>/100
+        · Всего: <b id="pet-total-xp">{{ user.pet.xp }}</b> XP
+    </p>
+
+    <div class="progress">
+        <div class="progress-bar" id="pet-xp-bar"
+             style="width: {{ user.pet.xp_in_level }}%"></div>
+    </div>
+
+    <div class="pet-xp-breakdown">
+        <span>📚 За учёбу: <b id="pet-study-xp">{{ user.pet.study_xp }}</b> XP</span>
+        <span>🎮 За заботу: <b id="pet-game-xp">{{ user.pet.game_xp }}</b> XP</span>
+    </div>
 
     <div class="pet-stats">
         <div>🍖 Сытость: <b id="pet-hunger">{{ user.pet.hunger }}</b>%</div>
         <div>😊 Настроение: <b id="pet-happy">{{ user.pet.happiness }}</b>%</div>
+        <div>💭 Состояние: <b id="pet-mood">{{ user.pet.mood }}</b></div>
     </div>
 
     <div class="pet-actions">
@@ -26,12 +41,14 @@
 <section class="card">
     <h3>Как растить питомца?</h3>
     <ul>
-        <li>✅ Завершай уроки — питомец получает опыт.</li>
-        <li>📋 Выполняй задачи в канбане — +10 XP за готовую задачу.</li>
-        <li>⏱ Работай по таймеру Помодоро — +XP за каждый помидор.</li>
-        <li>🍎 Корми и играй — повышай настроение.</li>
+        <li>✅ Завершай уроки — +20 XP за учёбу.</li>
+        <li>📋 Выполняй задачи в канбане — +10 XP за учёбу.</li>
+        <li>⏱ Работай по таймеру Помодоро — +25 XP за учёбу.</li>
+        <li>🍎 Корми и играй — +5 XP за заботу (игровой опыт).</li>
     </ul>
 </section>
+
+<div id="toast" class="toast"></div>
 {% endblock %}
 
 {% block scripts %}
